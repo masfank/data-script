@@ -1,11 +1,7 @@
 -- Loader Publik (CGT) — aman dibagikan ke semua buyer.
--- Tidak berisi kunci script: server membuat Loader Private sekali pakai per UID.
-local CFG = {
-  baseUrl = "https://script.cpslock.my.id",
-  key     = "70d65b8d8a9332a6f54e2d7b4ce319dadff081513c075f5f893019dd4d676d41",
-  script  = "auto",   -- "auto" = pilih dari daftar script milik UID
-  timeout = 30000,       -- ms per percobaan
-}
+-- Terobfuskasi: mengambil Loader Private dari server, lalu deteksi UID & role di dalam game.
+local _K = {210,206,53,73,213,166,53,82}
+local function _D(t) local r = {} for i = 1, #t do r[i] = string.char(t[i] ~ _K[((i - 1) % #_K) + 1]) end return table.concat(r) end
 
 local function say(m, c) pcall(LogToConsole, "`9[lisensi]`w " .. (c or "`w") .. tostring(m) .. "`0") end
 local function urlenc(s)
@@ -26,65 +22,6 @@ local function why(err)
   return tostring(err.kind) .. ": " .. tostring(err.detail)
 end
 
-local function dk(sd)
-  local h = 5381
-  for i = 1, #sd do h = (h * 33 + string.byte(sd, i)) % 2147483647 end
-  local k = {}
-  for i = 1, 32 do h = (h * 1103515245 + 12345) % 2147483647 k[i] = math.floor(h / 65536) % 256 end
-  return k
-end
-local function enc(sec, txt, t, n)
-  local k, o = dk(sec .. ":" .. t .. ":" .. n), {}
-  for i = 1, #txt do o[i] = string.format("%02x", (string.byte(txt, i) + k[((i - 1) % 32) + 1] + i * 13) % 256) end
-  return table.concat(o)
-end
-local B64 = {}
-do
-  local a = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-  for i = 1, 64 do B64[string.byte(a, i)] = i - 1 end
-end
-local function unb64(s)
-  local o, bits, cnt = {}, 0, 0
-  for i = 1, #s do
-    local v = B64[string.byte(s, i)]
-    if v then
-      bits = bits * 64 + v
-      cnt = cnt + 6
-      if cnt >= 8 then
-        cnt = cnt - 8
-        local p = 2 ^ cnt
-        local b = math.floor(bits / p)
-        o[#o + 1] = b % 256
-        bits = bits - b * p
-      end
-    end
-  end
-  return o
-end
-local function dec(sec, body, t, n)
-  local k, bytes = dk(sec .. ":" .. t .. ":" .. n), nil
-  if body:sub(1, 4) == "EB6:" then
-    bytes = unb64(body:sub(5))
-  elseif body:sub(1, 4) == "ENC:" then
-    bytes = {}
-    local hex = body:sub(5)
-    for i = 1, #hex, 2 do
-      local b = tonumber(hex:sub(i, i + 1), 16)
-      if not b then return nil end
-      bytes[#bytes + 1] = b
-    end
-  else
-    return body
-  end
-  local o, chunk = {}, {}
-  for i = 1, #bytes do
-    chunk[#chunk + 1] = string.char((bytes[i] - k[((i - 1) % 32) + 1] - i * 13) % 256)
-    if #chunk >= 4096 then o[#o + 1] = table.concat(chunk) chunk = {} end
-  end
-  o[#o + 1] = table.concat(chunk)
-  return table.concat(o)
-end
-
 local function http(url, hdr, tms)
   local okr, r = pcall(MakeRequest, url, "GET", hdr, "", tms)
   if not okr or type(r) ~= "table" then return nil, { kind = "call", status = 0, detail = tostring(r) } end
@@ -95,36 +32,18 @@ local function http(url, hdr, tms)
   return bd
 end
 
-local okp, me = pcall(GetLocal)
-if not okp or type(me) ~= "table" then say("GetLocal gagal (masuk world dulu)", "`4") return end
-local uid = me.userid or me.userID
-if uid == nil or uid == -1 then say("UID tidak terbaca (masuk world dulu)", "`4") return end
-uid = tostring(math.floor(tonumber(uid) or -1))
-if not uid:match("^%d+$") then say("UID tidak valid: " .. uid, "`4") return end
-local cn = me.name
-if (not cn or cn == "") and type(Client) == "table" and type(Client.GetLocalState) == "function" then
-  local o, st = pcall(Client.GetLocalState) if o and type(st) == "table" and st.name then cn = st.name end
-end
-cn = tostring(cn or ""):gsub("`.", ""):gsub("[:\r\n]", ""):gsub("^%s*(.-)%s*$", "%1")
-
-local B = CFG.baseUrl
-local hdr = { ["User-Agent"] = "CGT-Stage-Loader", ["X-Client"] = "cgt" }
+local B, EP, TM = _D({186,186,65,57,166,156,26,125,161,173,71,32,165,210,27,49,162,189,89,38,182,205,27,63,171,224,92,45}), _D({253,175,69,32,250,213,65,51,181,171,10,42,185,207,80,60,166,243,86,46,161,128,70,49,160,167,69,61,232,199,64,38,189}), 30000
+local hdr = { [_D({135,189,80,59,248,231,82,55,188,186})] = _D({145,137,97,100,134,210,84,53,183,227,121,38,180,194,80,32}), [_D({138,227,118,37,188,195,91,38})] = _D({177,169,65}), [_D({138,227,102,61,180,193,80,127,153,171,76})] = _D({230,172,84,42,237,195,6,101,179,173,4,126,225,199,3,51,179,252,80,126,224,194,0,49,176,175,0,126,224,199,81,98,180,247,1,44,227,147,5,55,183,254,3,47,176,147,7,98,183,175,7,43,180,196,7,101,177,175,81,126,226,144,87,99}) }
 local src, err
 for attempt = 1, 2 do
-  local t = os.time()
-  local n = tostring(math.random(100000, 9999999)) .. tostring(attempt)
-  local mu = tostring(math.floor((tonumber(uid) or 0) * 31 + 648321 + (((t % 1000) + 7) * 17)))
-  local d = enc(CFG.key, uid .. ":_stage:" .. t .. ":" .. n .. ":" .. mu .. ":" .. cn, t, n)
-  local url = B .. "/api/stage?d=" .. d .. "&t=" .. t .. "&n=" .. n .. "&client=cgt&script=" .. urlenc(CFG.script)
   local body
-  body, err = http(url, hdr, CFG.timeout)
+  body, err = http(B .. EP, hdr, TM)
   if body then
     if body:sub(1, 6) == "ERROR:" then
       err = { kind = "license", status = 200, code = body:sub(7):match("^([%w_]+)") or body:sub(7) }
       break
     end
-    src = dec(CFG.key, body, t, n)
-    if not src then err = { kind = "crypto", status = 200, detail = "dekripsi gagal" } end
+    src = body
     break
   end
   if err.kind ~= "transport" and err.kind ~= "call" then break end
@@ -134,11 +53,9 @@ if not src then
   say(why(err), "`4")
   if err.kind == "transport" or err.kind == "call" then
     say("  Loader private belum bisa diambil dari " .. B, "`8")
-    say("  Coba: ganti jaringan (WiFi/data seluler), matikan VPN / DNS khusus / proxy,", "`8")
-    say("  pastikan jam HP/PC otomatis, lalu jalankan ulang.", "`8")
+    say("  Coba: ganti jaringan (WiFi/data seluler), matikan VPN / DNS khusus / proxy.", "`8")
   end
   say("  Panduan error: " .. B .. "/help#" .. tostring(err.code or err.kind), "`8")
-  pcall(MakeRequest, B .. "/api/report?stage=init&status=" .. tostring(err.status or 0) .. "&detail=" .. urlenc(err.code or err.detail or "-") .. "&uid=" .. uid .. "&char=" .. urlenc(cn), "GET", hdr, "", 5000)
   return
 end
 if type(RunThread) ~= "function" then say("RunThread tidak tersedia (butuh CGT v1.5.1+)", "`4") return end
