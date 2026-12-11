@@ -2,7 +2,7 @@
 -- Tidak berisi kunci script: server membuat Loader Private sekali pakai per UID.
 local CFG = {
   baseUrl = "https://script.cpslock.my.id",
-  key     = "52427f45ae7f5be362e832b367fe759dedd39ba954188f7e332c4f3c46b5bf60",
+  key     = "70d65b8d8a9332a6f54e2d7b4ce319dadff081513c075f5f893019dd4d676d41",
   script  = "auto",   -- "auto" = pilih dari daftar script milik UID
   timeout = 30000,       -- ms per percobaan
 }
